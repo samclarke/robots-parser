@@ -566,6 +566,29 @@ describe('Robots', function () {
 		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
 	});
 
+	it('should keep the ? of an empty query', function () {
+		var contents = [
+			'User-agent: *',
+			'Allow: /$',
+			'Disallow: /*?'
+		].join('\n');
+
+		var allowed = [
+			'http://www.example.com/',
+			'http://www.example.com/fish',
+			'http://www.example.com/fish#?'
+		];
+
+		var disallowed = [
+			'http://www.example.com/?',
+			'http://www.example.com/fish?',
+			'http://www.example.com/fish?#section',
+			'http://www.example.com/fish?id=1'
+		];
+
+		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
+	});
+
 	it('should handle lone high / low surrogates', function () {
 		var contents = [
 			'User-agent: *',

@@ -571,7 +571,18 @@ Robots.prototype._getRule = function (url, ua, explicit) {
 	}
 	rules = rules || [];
 
-	var path = normaliseEncoding(parsedUrl.pathname + parsedUrl.search);
+	// URL.search is empty for both "/a" and "/a?", so use the href to keep
+	// the ? of an empty query (rules like "Disallow: /*?" must match "/a?")
+	var search = parsedUrl.search;
+	if (
+		!search &&
+		parsedUrl.href &&
+		parsedUrl.href.split('#')[0].endsWith('?')
+	) {
+		search = '?';
+	}
+
+	var path = normaliseEncoding(parsedUrl.pathname + search);
 	// The /robots.txt URI is implicitly allowed
 	if (path === '/robots.txt') {
 		return null;
