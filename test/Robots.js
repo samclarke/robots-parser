@@ -665,6 +665,18 @@ describe('Robots', function () {
 		expect(robots.isAllowed('/fish')).to.equal(undefined);
 	});
 
+	it('should return undefined for invalid URLs if the robots.txt URL is invalid', function () {
+		var contents = [
+			'User-agent: *',
+			'Disallow: /fish'
+		].join('\n');
+
+		var robots = robotsParser('https://ex ample.com/robots.txt', contents);
+		expect(robots.isAllowed('https://ex ample.com/fish')).to.equal(undefined);
+		expect(robots.isExplicitlyDisallowed('https://ex ample.com/fish', '*')).to.equal(undefined);
+		expect(robots.getMatchingLineNumber('https://ex ample.com/fish')).to.equal(-1);
+	});
+
 	it('should not allow URls if domain specified and robots.txt is relative', function () {
 		var contents = [
 			'User-agent: *',
