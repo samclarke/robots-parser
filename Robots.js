@@ -523,13 +523,16 @@ Robots.prototype.addRule = function (userAgents, pattern, allow, lineNumber) {
  */
 Robots.prototype.setCrawlDelay = function (userAgents, delayStr) {
 	var rules = this._rules;
+
+	// Only accept plain non-negative decimal numbers. Number() alone would
+	// also turn '' into 0 and accept values like '-5', '0x10' and 'Infinity'.
+	if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(delayStr || '').trim())) {
+		return;
+	}
+
 	var delay = Number(delayStr);
 
 	userAgents.forEach(function (userAgent) {
-		if (isNaN(delay)) {
-			return;
-		}
-
 		rules[userAgent].crawlDelay = delay;
 	});
 };
