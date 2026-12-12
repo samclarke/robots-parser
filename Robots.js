@@ -526,7 +526,7 @@ Robots.prototype.setCrawlDelay = function (userAgents, delayStr) {
 
 	// Only accept plain non-negative decimal numbers. Number() alone would
 	// also turn '' into 0 and accept values like '-5', '0x10' and 'Infinity'.
-	if (!/^(\d+\.?\d*|\.\d+)$/.test(String(delayStr || '').trim())) {
+	if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(delayStr || '').trim())) {
 		return;
 	}
 

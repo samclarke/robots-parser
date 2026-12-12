@@ -790,6 +790,38 @@ describe('Robots', function () {
 		expect(robots.getCrawlDelay('a')).to.equal(10);
 	});
 
+	it('should accept crawl-delay values with a leading or trailing dot', function () {
+		var contents = [
+			'user-agent: a',
+			'crawl-delay: 5.',
+
+			'user-agent: b',
+			'crawl-delay: .5',
+
+			'user-agent: c',
+			'crawl-delay: .'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.getCrawlDelay('a')).to.equal(5);
+		expect(robots.getCrawlDelay('b')).to.equal(0.5);
+		expect(robots.getCrawlDelay('c')).to.equal(undefined);
+	});
+
+	it('should reject a long invalid crawl-delay value quickly', function () {
+		var contents = [
+			'user-agent: a',
+			'crawl-delay: ' + new Array(50001).join('1') + 'x'
+		].join('\n');
+
+		var start = Date.now();
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.getCrawlDelay('a')).to.equal(undefined);
+		expect(Date.now() - start).to.be.below(100);
+	});
+
 	it('should parse the sitemap directive', function () {
 		var contents = [
 			'user-agent: a',
