@@ -553,11 +553,13 @@ Robots.prototype.setPreferredHost = function (url) {
 };
 
 Robots.prototype._getRule = function (url, ua, explicit) {
-	var parsedUrl = parseUrl(url) || {};
+	var parsedUrl = parseUrl(url);
 	var userAgent = formatUserAgent(ua || '*');
 
 	// The base URL must match otherwise this robots.txt is not valid for it.
+	// An invalid URL is never valid, even if the robots.txt URL is invalid too.
 	if (
+		!parsedUrl ||
 		parsedUrl.protocol !== this._url.protocol ||
 		parsedUrl.hostname !== this._url.hostname ||
 		parsedUrl.port !== this._url.port
