@@ -695,4 +695,4 @@ Robots.prototype.getSitemaps = function () {
 	return this._sitemaps.slice(0);
 };
 
-module.exports = Robots;
+export default Robots;
