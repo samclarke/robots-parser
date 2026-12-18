@@ -10,4 +10,4 @@ interface Robot {
 
 declare function robotsParser(url: string, robotstxt: string): Robot;
 
-export = robotsParser;
+export default robotsParser;

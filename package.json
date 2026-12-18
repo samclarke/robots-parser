@@ -12,16 +12,17 @@
 		"robots-exclusion-standard",
 		"RFC 9309"
 	],
-	"main": "index.js",
+	"type": "module",
+	"exports": "./index.js",
 	"directories": {
-		"test": "tests"
+		"test": "test"
 	},
 	"homepage": "https://github.com/samclarke/robots-parser",
 	"bugs": {
 		"url": "https://github.com/samclarke/robots-parser/issues"
 	},
 	"scripts": {
-		"test": "nyc --reporter=text-summary --reporter=html --reporter=lcovonly mocha"
+		"test": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=lcov.info"
 	},
 	"repository": {
 		"type": "git",
@@ -35,24 +36,16 @@
 		"/index.d.ts",
 		"/README.md",
 		"/LICENSE.md",
-		"/CHANGELOG.md",
-		"/SECURITY.md",
-		"test/*.js",
-		".gitignore"
+		"/SECURITY.md"
 	],
 	"engines": {
-		"node": ">=10.0.0"
+		"node": ">=22.0.0"
 	},
 	"prettier": {
 		"tabWidth": 4,
 		"useTabs": true,
 		"singleQuote": true,
 		"trailingComma": "none"
-	},
-	"devDependencies": {
-		"chai": "^6.3.0",
-		"mocha": "^12.0.3",
-		"nyc": "^18.0.0"
 	},
 	"types": "./index.d.ts"
 }
