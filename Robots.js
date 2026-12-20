@@ -508,7 +508,9 @@ Robots.prototype.addRule = function (userAgents, pattern, allow, lineNumber) {
 		}
 
 		rules[userAgent].push({
-			pattern: normaliseEncoding(pattern),
+			// Only a $ at the end of a pattern is special, any other $ is a
+			// literal one. Encode it so it matches the encoded $ of a path
+			pattern: normaliseEncoding(pattern).replace(/\$(?!$)/g, '%24'),
 			allow: allow,
 			lineNumber: lineNumber
 		});
@@ -584,7 +586,15 @@ Robots.prototype._getRule = function (url, ua, explicit) {
 		search = '?';
 	}
 
-	var path = normaliseEncoding(parsedUrl.pathname + search);
+	// A * or $ in a URL is a literal character, not a special one. RFC 9309
+	// section 2.2.3 says a pattern matches those as %2A and %24, so encode
+	// them in the path to match what such a pattern looks like
+	var path = normaliseEncoding(parsedUrl.pathname + search).replace(
+		/[*$]/g,
+		function (char) {
+			return char === '*' ? '%2A' : '%24';
+		}
+	);
 	// The /robots.txt URI is implicitly allowed
 	if (path === '/robots.txt') {
 		return null;
