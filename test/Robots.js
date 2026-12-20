@@ -566,6 +566,41 @@ describe('Robots', function () {
 		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
 	});
 
+	it('should match a literal * and $ in a URL with %2A and %24', function () {
+		// The first two patterns are the examples in RFC 9309 section 2.2.3
+		var contents = [
+			'User-agent: *',
+			'Disallow: /path/file-with-a-%2A.html',
+			'Disallow: /path/foo-%24',
+			'Disallow: /lower-%2a',
+			'Disallow: /mid$dle',
+			'Disallow: /end$'
+		].join('\n');
+
+		var allowed = [
+			'https://www.example.com/path/file-with-a-b.html',
+			'https://www.example.com/path/foo-',
+			'https://www.example.com/middle',
+			'https://www.example.com/end$',
+			'https://www.example.com/end%24'
+		];
+
+		var disallowed = [
+			'https://www.example.com/path/file-with-a-*.html',
+			'https://www.example.com/path/file-with-a-%2A.html',
+			'https://www.example.com/path/file-with-a-%2a.html',
+			'https://www.example.com/path/foo-$',
+			'https://www.example.com/path/foo-%24',
+			'https://www.example.com/path/foo-$?a=$',
+			'https://www.example.com/lower-*',
+			'https://www.example.com/mid$dle',
+			'https://www.example.com/mid%24dle',
+			'https://www.example.com/end'
+		];
+
+		testRobots('https://www.example.com/robots.txt', contents, allowed, disallowed);
+	});
+
 	it('should keep the ? of an empty query', function () {
 		var contents = [
 			'User-agent: *',
