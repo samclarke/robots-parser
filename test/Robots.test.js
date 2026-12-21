@@ -4,9 +4,7 @@ import { describe, it } from 'node:test';
 
 import robotsParser from '../index.js';
 
-// V8 coverage (enabled by --experimental-test-coverage) disables optimisations
-// in hot paths, so allow more time for the performance tests when it is active.
-const timeLimit = process.env.NODE_V8_COVERAGE ? 5000 : 500;
+const timeLimit = 500;
 
 function testRobots(url, contents, allowed, disallowed) {
 	var robots = robotsParser(url, contents);
