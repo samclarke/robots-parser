@@ -22,10 +22,12 @@ or via Yarn:
 
     yarn add robots-parser
 
+This package is ESM-only and requires Node.js 22 or later.
+
 ## Usage
 
 ```js
-var robotsParser = require('robots-parser');
+import robotsParser from 'robots-parser';
 
 var robots = robotsParser('http://www.example.com/robots.txt', [
 	'User-agent: *',
