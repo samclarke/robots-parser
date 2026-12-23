@@ -566,6 +566,32 @@ describe('Robots', function () {
 		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
 	});
 
+	it('should match an apostrophe in a query', function () {
+		var contents = [
+			'User-agent: *',
+			"Disallow: /search?q='a",
+			'Disallow: /encoded?q=%27a',
+			"Disallow: /*&name='",
+			"Disallow: /it's"
+		].join('\n');
+
+		var allowed = [
+			'http://www.example.com/search?q=a',
+			'http://www.example.com/its'
+		];
+
+		var disallowed = [
+			"http://www.example.com/search?q='a'",
+			'http://www.example.com/search?q=%27a%27',
+			"http://www.example.com/encoded?q='a'",
+			'http://www.example.com/encoded?q=%27a%27',
+			"http://www.example.com/list?id=1&name='b'",
+			"http://www.example.com/it's"
+		];
+
+		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
+	});
+
 	it('should match a literal * and $ in a URL with %2A and %24', function () {
 		// The first two patterns are the examples in RFC 9309 section 2.2.3
 		var contents = [
