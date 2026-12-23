@@ -88,9 +88,12 @@ function normaliseEncoding(path) {
 		// Encode any non-ASCII chars and the ASCII chars that are not allowed
 		// in a URL (the URL parser encodes most of these in paths, so the
 		// patterns must be encoded the same way to match)
+		//
+		// The URL parser also encodes ' but only in queries. It has to be done
+		// separately as encodeURIComponent() doesn't encode it
 		return safeDecodeURI(path).replace(/[^\x00-\x7F]|[\x00-\x20"<>\\^`{|}\x7F]/gu, (char) => {
 			return encodeURIComponent(char).toUpperCase();
-		});
+		}).replace(/'/g, '%27');
 	} catch (e) {
 		return path;
 	}
