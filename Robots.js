@@ -62,16 +62,19 @@ function splitLine(line) {
  * @private
  */
 function formatUserAgent(userAgent) {
-	var formattedUserAgent = userAgent.toLowerCase();
-	if (formattedUserAgent[0] === '*') {
-		return '*';
-	}
+	// Strip the version number and anything after a space
+	var match = userAgent.trim().toLowerCase().match(/^[^\s/]+/);
+	var name = match ? match[0] : '';
 
 	// 2.2.1. The User-Agent Line
 	// The product token MUST contain only uppercase and lowercase letters
-	// ("a-z" and "A-Z"), underscores ("_"), and hyphens ("-"). The
-	var match = formattedUserAgent.match(/^[a-zA-Z_-]+/);
-	return match && match[0] ? match[0] : '';
+	// ("a-z" and "A-Z"), underscores ("_"), and hyphens ("-").
+	var token = name.match(/^[a-z_-]+/);
+
+	// Names that don't start with a valid token (e.g. 360Spider or *bot) are
+	// kept as they are so they can only match themselves, and not each other
+	// or the * group
+	return token ? token[0] : name;
 }
 
 /**
