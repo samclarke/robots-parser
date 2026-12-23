@@ -1017,6 +1017,43 @@ describe('Robots', function () {
 	});
 
 
+	it('should not match different UAs that have no valid product token', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: 360Spider',
+			'disallow: /'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.isAllowed('http://www.example.com/a', '360Spider')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/a', '360spider/1.0 (test)')).to.equal(false);
+
+		expect(robots.isAllowed('http://www.example.com/a', '80legs')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/all', '80legs')).to.equal(false);
+		expect(robots.isExplicitlyDisallowed('http://www.example.com/a', '80legs')).to.equal(false);
+	});
+
+	it('should not treat a UA that only starts with * as the * group', function () {
+		var contents = [
+			'user-agent: *examplebot',
+			'disallow: /',
+			'crawl-delay: 10',
+
+			'user-agent: * everyone',
+			'disallow: /all'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.isAllowed('http://www.example.com/a', 'b')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/a')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/all', 'b')).to.equal(false);
+		expect(robots.getCrawlDelay('b')).to.equal(undefined);
+	});
+
 	it('should return the line number of the matching directive', function () {
 		var contents = [
 			'',
