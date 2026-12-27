@@ -359,12 +359,51 @@ function parseRobots(contents, robots) {
 		.map(splitLine)
 		.map(trimLine);
 
-	var currentUserAgents = [];
+	// Sets so that repeating a user-agent in a group has no effect
+	var currentUserAgents = new Set();
+	/**
+	 * Rules for the current group. Shared across all user-agents of the group
+	 * as otherwise takes user-agents * rules time and memory creating copies.
+	 */
+	var currentRules = null;
 	/**
 	 * Used to allow crawl-delay and any other non-standard directives to have
 	 * their own grouping without affecting the RFC standard groupings.
 	 */
-	var currentNoneStandardUserAgents = [];
+	var currentNoneStandardUserAgents = new Set();
+	/**
+	 * Last valid crawl-delay of the current none standard group. It's set once
+	 * at the end to avoid user-agents * crawl-delay time.
+	 */
+	var currentCrawlDelay = null;
+
+	function addRuleToCurrentGroup(pattern, allow, lineNumber) {
+		if (!pattern || !currentUserAgents.size) {
+			return;
+		}
+
+		if (!currentRules) {
+			currentRules = [];
+			currentUserAgents.forEach(function (userAgent) {
+				robots._rules[userAgent].push(currentRules);
+			});
+		}
+
+		currentRules.push(createRule(pattern, allow, lineNumber));
+	}
+
+	function endNoneStandardGroup() {
+		if (currentCrawlDelay !== null) {
+			robots.setCrawlDelay(
+				currentNoneStandardUserAgents,
+				currentCrawlDelay
+			);
+		}
+
+		currentCrawlDelay = null;
+		currentNoneStandardUserAgents.clear();
+	}
+
 	var isGroupTermination = true;
 	var isNoneStandardGroupTermination = true;
 	for (var i = 0; i < lines.length; i++) {
@@ -378,29 +417,32 @@ function parseRobots(contents, robots) {
 		switch (rule) {
 			case 'user-agent':
 				if (isGroupTermination) {
-					currentUserAgents.length = 0;
+					currentUserAgents.clear();
+					currentRules = null;
 				}
 
 				if (isNoneStandardGroupTermination) {
-					currentNoneStandardUserAgents.length = 0;
+					endNoneStandardGroup();
 				}
 
 				if (line[1]) {
 					const userAgent = formatUserAgent(line[1]);
-					currentUserAgents.push(userAgent);
-					currentNoneStandardUserAgents.push(userAgent);
+					currentUserAgents.add(userAgent);
+					currentNoneStandardUserAgents.add(userAgent);
 
 					robots._rules[userAgent] = robots._rules[userAgent] || [];
 				}
 				break;
 			case 'disallow':
-				robots.addRule(currentUserAgents, line[1], false, i + 1);
+				addRuleToCurrentGroup(line[1], false, i + 1);
 				break;
 			case 'allow':
-				robots.addRule(currentUserAgents, line[1], true, i + 1);
+				addRuleToCurrentGroup(line[1], true, i + 1);
 				break;
 			case 'crawl-delay':
-				robots.setCrawlDelay(currentNoneStandardUserAgents, line[1]);
+				if (!isNaN(Number(line[1]))) {
+					currentCrawlDelay = Number(line[1]);
+				}
 				break;
 			case 'sitemap':
 				if (line[1]) {
@@ -423,40 +465,63 @@ function parseRobots(contents, robots) {
 		}
 		isNoneStandardGroupTermination = rule !== 'user-agent';
 	}
+
+	endNoneStandardGroup();
+}
+
+/**
+ * Creates a rule from an allow or disallow pattern
+ *
+ * @param {string} pattern
+ * @param {boolean} allow
+ * @param {number} [lineNumber]
+ * @return {Object}
+ * @private
+ */
+function createRule(pattern, allow, lineNumber) {
+	return {
+		// Only a $ at the end of a pattern is special, any other $ is a
+		// literal one. Encode it so it matches the encoded $ of a path
+		pattern: normaliseEncoding(pattern).replace(/\$(?!$)/g, '%24'),
+		allow: allow,
+		lineNumber: lineNumber
+	};
 }
 
 /**
  * Returns if a pattern is allowed by the specified rules.
  *
  * @param  {string}  path
- * @param  {Array.<Object>}  rules
+ * @param  {Array.<Array.<Object>>}  groups
  * @return {Object?}
  * @private
  */
-function findRule(path, rules) {
-	var matchedRule = null;
+function findRule(path, groups) {
+	var match = null;
 
-	for (var i = 0; i < rules.length; i++) {
-		var rule = rules[i];
+	for (var i = 0; i < groups.length; i++) {
+		for (var j = 0; j < groups[i].length; j++) {
+			var rule = groups[i][j];
 
-		if (!matches(rule.pattern, path)) {
-			continue;
-		}
+			if (!matches(rule.pattern, path)) {
+				continue;
+			}
 
-		// The longest matching rule takes precedence
-		// If rules are the same length then allow takes precedence
-		if (!matchedRule || rule.pattern.length > matchedRule.pattern.length) {
-			matchedRule = rule;
-		} else if (
-			rule.pattern.length == matchedRule.pattern.length &&
-			rule.allow &&
-			!matchedRule.allow
-		) {
-			matchedRule = rule;
+			// The longest matching rule takes precedence
+			// If rules are the same length then allow takes precedence
+			if (!match || rule.pattern.length > match.pattern.length) {
+				match = rule;
+			} else if (
+				rule.pattern.length == match.pattern.length &&
+				rule.allow &&
+				!match.allow
+			) {
+				match = rule;
+			}
 		}
 	}
 
-	return matchedRule;
+	return match;
 }
 
 /**
@@ -511,26 +576,21 @@ function Robots(url, contents) {
 Robots.prototype.addRule = function (userAgents, pattern, allow, lineNumber) {
 	var rules = this._rules;
 
-	userAgents.forEach(function (userAgent) {
-		if (!pattern) {
-			return;
-		}
+	if (!pattern) {
+		return;
+	}
 
-		rules[userAgent].push({
-			// Only a $ at the end of a pattern is special, any other $ is a
-			// literal one. Encode it so it matches the encoded $ of a path
-			pattern: normaliseEncoding(pattern).replace(/\$(?!$)/g, '%24'),
-			allow: allow,
-			lineNumber: lineNumber
-		});
+	var group = [createRule(pattern, allow, lineNumber)];
+	userAgents.forEach(function (userAgent) {
+		rules[userAgent].push(group);
 	});
 };
 
 /**
  * Adds the specified delay to the specified user agents.
  *
- * @param {Array.<string>} userAgents
- * @param {string} delayStr
+ * @param {Array.<string>|Set.<string>} userAgents
+ * @param {string|number} delayStr
  */
 Robots.prototype.setCrawlDelay = function (userAgents, delayStr) {
 	var rules = this._rules;

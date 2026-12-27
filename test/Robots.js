@@ -1292,6 +1292,44 @@ describe('Robots', function () {
 		expect(end - start).to.be.lessThan(500);
 	});
 
+	it('should not have N*M performance for a group with many UAs and rules', function () {
+		// This is a test of the size of the parsed result as well as the time:
+		// N*M rules would be 4 million and take hundreds of MB
+		const n = 2000;
+		const names = Array.from({ length: n }, function (_, i) {
+			return 'bot-' + i.toString(2).replace(/0/g, 'a').replace(/1/g, 'b');
+		});
+
+		const start = performance.now();
+		[names, Array(n).fill('bot')].forEach(function (names) {
+			var contents = names.map((name) => 'User-agent: ' + name)
+				.concat(Array(n).fill('Allow: /a'), 'Disallow: /b')
+				.join('\n');
+			var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+			expect(robots.isAllowed('http://www.example.com/b', names[0])).to.equal(false);
+			expect(robots.isAllowed('http://www.example.com/b', names[n - 1])).to.equal(false);
+			expect(robots.isAllowed('http://www.example.com/b', 'other')).to.equal(true);
+		});
+		const end = performance.now();
+
+		expect(end - start).to.be.lessThan(500);
+	});
+
+	it('should not have N*M performance for a group with many UAs and crawl-delays', function () {
+		const n = 10000;
+		const contents = Array.from({ length: n }, function (_, i) {
+			return 'User-agent: bot-' + i.toString(2).replace(/0/g, 'a').replace(/1/g, 'b');
+		}).concat(Array(n).fill('Crawl-delay: 1'), 'Crawl-delay: 2', 'Crawl-delay: x').join('\n');
+
+		const start = performance.now();
+		const robots = robotsParser('http://www.example.com/robots.txt', contents);
+		expect(robots.getCrawlDelay('bot-a')).to.equal(2);
+		const end = performance.now();
+
+		expect(end - start).to.be.lessThan(500);
+	});
+
 	it('should find matches in long paths that the bad character shift could skip', function () {
 		// Forces the Boyer-Moore path in indexOf() (part length >= 10 and
 		// part length * path length >= 500000). The only run of 10 a's starts
