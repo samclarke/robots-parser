@@ -63,8 +63,9 @@ function splitLine(line) {
  */
 function formatUserAgent(userAgent) {
 	// Strip the version number and anything after a space
-	var match = userAgent.trim().toLowerCase().match(/^[^\s/]+/);
-	var name = match ? match[0] : '';
+	var trimmed = userAgent.trim().toLowerCase();
+	var match = trimmed.match(/^[^\s/]+/);
+	var name = match ? match[0] : trimmed;
 
 	// 2.2.1. The User-Agent Line
 	// The product token MUST contain only uppercase and lowercase letters
@@ -94,9 +95,11 @@ function normaliseEncoding(path) {
 		//
 		// The URL parser also encodes ' but only in queries. It has to be done
 		// separately as encodeURIComponent() doesn't encode it
-		return safeDecodeURI(path).replace(/[^\x00-\x7F]|[\x00-\x20"<>\\^`{|}\x7F]/gu, (char) => {
-			return encodeURIComponent(char).toUpperCase();
-		}).replace(/'/g, '%27');
+		return safeDecodeURI(path)
+			.replace(/[^\x00-\x7F]|[\x00-\x20"<>\\^`{|}\x7F]/gu, (char) => {
+				return encodeURIComponent(char).toUpperCase();
+			})
+			.replace(/'/g, '%27');
 	} catch (e) {
 		return path;
 	}

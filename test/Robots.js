@@ -1080,6 +1080,61 @@ describe('Robots', function () {
 		expect(robots.getCrawlDelay('b')).to.equal(undefined);
 	});
 
+	it('should not create an empty group for invalid user agents', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: /',
+			'disallow: /slash',
+
+			'user-agent: /foo',
+			'disallow: /foo',
+
+			'user-agent: #foo',
+			'disallow: /hash',
+
+			'user-agent: @foo',
+			'disallow: /at',
+
+			'user-agent: 123',
+			'disallow: /digits'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.isAllowed('http://www.example.com/slash', '/')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/foo', '/foo')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/foo', '/')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/slash', '/foo')).to.equal(true);
+
+		expect(robots.isAllowed('http://www.example.com/hash', '#foo')).to.equal(true);
+
+		expect(robots.isAllowed('http://www.example.com/at', '@foo')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/digits', '123')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/at', '123')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/digits', '@foo')).to.equal(true);
+
+		expect(robots.isAllowed('http://www.example.com/all', 'SomeBot')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/slash', 'SomeBot')).to.equal(true);
+	});
+
+	it('should not match whitespace-only caller UA against any group', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: /',
+			'disallow: /slash'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		expect(robots.isAllowed('http://www.example.com/all', '   ')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/slash', '   ')).to.equal(true);
+		expect(robots.isAllowed('http://www.example.com/all', '\t\n')).to.equal(false);
+	});
+
 	it('should return the line number of the matching directive', function () {
 		var contents = [
 			'',
