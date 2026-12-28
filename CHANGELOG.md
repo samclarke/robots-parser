@@ -1,5 +1,26 @@
 # Changelog
 
+## Version 3.1.3
+
+-   Deprecated undocumented public methods (`addRule()`, `setCrawlDelay()` and `setPreferredHost()`) which make more sense as private methods.
+-   Deprecated `isDisallowed()` (use `!isAllowed()` instead).
+-   Fixed parsing rules having worst case of N*M memory usage.
+    &ndash; Thanks to @marco8154 for reporting and fixing.
+-   Fixed bug with invalid user agent names that have a / prefix being grouped together.
+-   Fixed bug with invalid user agent names being matched against each other.
+    &ndash; Thanks to @marco8154 for reporting and fixing.
+-   Fixed bug with unencoded apostrophe in `allow` and `disallow` patterns not matching.
+    &ndash; Thanks to @bardrop for reporting and fixing.
+-   Fixed incorrect license link in README.
+    &ndash; Thanks to @ZadhidPowell for reporting and fixing.
+-   Fixed bug with isAllowed throwing error instead of returning `undefined` when
+    both robots.txt URL and check URL were invalid.
+    &ndash; Thanks to @bardrop for reporting and fixing.
+-   Fixed bug with trailing ? being removed from URLs with empty query string.
+    &ndash; Thanks to @bardrop for reporting and fixing.
+-   Fixed bug with literal $ and * in URLs not matching against %2A and %24 in `allow` and `disallow` patterns.
+    &ndash; Thanks to @idrisiRehan for reporting and fixing.
+
 ## Version 3.1.2
 
 -   Fixed bug with non-encoded special characters in `allow` and `disallow` paths, and now handles non-encoded spaces inside paths.

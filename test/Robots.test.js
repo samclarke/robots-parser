@@ -568,6 +568,32 @@ describe('Robots', function () {
 		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
 	});
 
+	it('should match an apostrophe in a query', function () {
+		var contents = [
+			'User-agent: *',
+			"Disallow: /search?q='a",
+			'Disallow: /encoded?q=%27a',
+			"Disallow: /*&name='",
+			"Disallow: /it's"
+		].join('\n');
+
+		var allowed = [
+			'http://www.example.com/search?q=a',
+			'http://www.example.com/its'
+		];
+
+		var disallowed = [
+			"http://www.example.com/search?q='a'",
+			'http://www.example.com/search?q=%27a%27',
+			"http://www.example.com/encoded?q='a'",
+			'http://www.example.com/encoded?q=%27a%27',
+			"http://www.example.com/list?id=1&name='b'",
+			"http://www.example.com/it's"
+		];
+
+		testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
+	});
+
 	it('should match a literal * and $ in a URL with %2A and %24', function () {
 		// The first two patterns are the examples in RFC 9309 section 2.2.3
 		var contents = [
@@ -814,6 +840,16 @@ describe('Robots', function () {
 		assert.equal(robots.getCrawlDelay('d'), undefined);
 	});
 
+	it('should support manually set crawl delay', function () {
+		var robots = robotsParser('http://www.example.com/robots.txt', 'User-agent: a');
+
+		robots.setCrawlDelay(['a'], '2');
+		assert.equal(robots.getCrawlDelay('a'), 2);
+
+		robots.setCrawlDelay(['a'], 'invalid');
+		assert.equal(robots.getCrawlDelay('a'), 2);
+	});
+
 	it('should parse the sitemap directive', function () {
 		var contents = [
 			'user-agent: a',
@@ -1019,6 +1055,113 @@ describe('Robots', function () {
 	});
 
 
+	it('should not match different UAs that have no valid product token', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: 360Spider',
+			'disallow: /'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		assert.equal(robots.isAllowed('http://www.example.com/a', '360Spider'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', '360spider/1.0 (test)'), false);
+
+		assert.equal(robots.isAllowed('http://www.example.com/a', '80legs'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', '80legs'), false);
+		assert.equal(robots.isExplicitlyDisallowed('http://www.example.com/a', '80legs'), false);
+	});
+
+	it('should not treat a UA that only starts with * as the * group', function () {
+		var contents = [
+			'user-agent: *examplebot',
+			'disallow: /',
+			'crawl-delay: 10',
+
+			'user-agent: * everyone',
+			'disallow: /all'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		assert.equal(robots.isAllowed('http://www.example.com/a', 'b'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/a'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', 'b'), false);
+		assert.equal(robots.getCrawlDelay('b'), undefined);
+	});
+
+	it('should not create an empty group for invalid user agents', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: /',
+			'disallow: /slash',
+
+			'user-agent: /foo',
+			'disallow: /foo',
+
+			'user-agent: #foo',
+			'disallow: /hash',
+
+			'user-agent: @foo',
+			'disallow: /at',
+
+			'user-agent: 123',
+			'disallow: /digits'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '/'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/foo', '/foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/foo', '/'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '/foo'), true);
+
+		assert.equal(robots.isAllowed('http://www.example.com/hash', '#foo'), true);
+
+		assert.equal(robots.isAllowed('http://www.example.com/at', '@foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/digits', '123'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/at', '123'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/digits', '@foo'), true);
+
+		assert.equal(robots.isAllowed('http://www.example.com/all', 'SomeBot'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', 'SomeBot'), true);
+	});
+
+	it('should not match whitespace-only caller UA against any group', function () {
+		var contents = [
+			'user-agent: *',
+			'disallow: /all',
+
+			'user-agent: /',
+			'disallow: /slash'
+		].join('\n');
+
+		var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+		assert.equal(robots.isAllowed('http://www.example.com/all', '   '), false);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '   '), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', '\t\n'), false);
+	});
+
+	it('should support manually added rules', function () {
+		var robots = robotsParser(
+			'http://www.example.com/robots.txt',
+			'User-agent: a\nUser-agent: b'
+		);
+
+		robots.addRule(['a', 'b'], '', false);
+		assert.equal(robots.isAllowed('http://www.example.com/', 'a'), true);
+
+		robots.addRule(['a', 'b'], '/private', false, 10);
+		assert.equal(robots.isAllowed('http://www.example.com/private', 'a'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/private', 'b'), false);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/private', 'a'), 10);
+	});
+
 	it('should return the line number of the matching directive', function () {
 		var contents = [
 			'',
@@ -1174,6 +1317,44 @@ describe('Robots', function () {
 		// Should take less than 500 ms (high to allow for variableness of
 		// machines running the test, should normally be much less)
 		assert.ok((end - start) < timeLimit);
+	});
+
+	it('should not have N*M performance for a group with many UAs and rules', function () {
+		// This is a test of the size of the parsed result as well as the time:
+		// N*M rules would be 4 million and take hundreds of MB
+		const n = 2000;
+		const names = Array.from({ length: n }, function (_, i) {
+			return 'bot-' + i.toString(2).replace(/0/g, 'a').replace(/1/g, 'b');
+		});
+
+		const start = performance.now();
+		[names, Array(n).fill('bot')].forEach(function (names) {
+			var contents = names.map((name) => 'User-agent: ' + name)
+				.concat(Array(n).fill('Allow: /a'), 'Disallow: /b')
+				.join('\n');
+			var robots = robotsParser('http://www.example.com/robots.txt', contents);
+
+			assert.equal(robots.isAllowed('http://www.example.com/b', names[0]), false);
+			assert.equal(robots.isAllowed('http://www.example.com/b', names[n - 1]), false);
+			assert.equal(robots.isAllowed('http://www.example.com/b', 'other'), true);
+		});
+		const end = performance.now();
+
+		assert.ok((end - start) < 500);
+	});
+
+	it('should not have N*M performance for a group with many UAs and crawl-delays', function () {
+		const n = 10000;
+		const contents = Array.from({ length: n }, function (_, i) {
+			return 'User-agent: bot-' + i.toString(2).replace(/0/g, 'a').replace(/1/g, 'b');
+		}).concat(Array(n).fill('Crawl-delay: 1'), 'Crawl-delay: 2', 'Crawl-delay: x').join('\n');
+
+		const start = performance.now();
+		const robots = robotsParser('http://www.example.com/robots.txt', contents);
+		assert.equal(robots.getCrawlDelay('bot-a'), 2);
+		const end = performance.now();
+
+		assert.ok((end - start) < 500);
 	});
 
 	it('should find matches in long paths that the bad character shift could skip', function () {
