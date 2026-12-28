@@ -572,6 +572,7 @@ function Robots(url, contents) {
  * @param {string} pattern
  * @param {boolean} allow
  * @param {number} [lineNumber] Should use 1-based indexing
+ * @deprecated
  */
 Robots.prototype.addRule = function (userAgents, pattern, allow, lineNumber) {
 	var rules = this._rules;
@@ -591,6 +592,7 @@ Robots.prototype.addRule = function (userAgents, pattern, allow, lineNumber) {
  *
  * @param {Array.<string>|Set.<string>} userAgents
  * @param {string|number} delayStr
+ * @deprecated
  */
 Robots.prototype.setCrawlDelay = function (userAgents, delayStr) {
 	var rules = this._rules;
@@ -618,6 +620,7 @@ Robots.prototype.addSitemap = function (url) {
  * Sets the preferred host name
  *
  * @param {string} url
+ * @deprecated
  */
 Robots.prototype.setPreferredHost = function (url) {
 	this._preferredHost = url;

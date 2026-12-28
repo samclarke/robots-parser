@@ -838,6 +838,16 @@ describe('Robots', function () {
 		expect(robots.getCrawlDelay('d')).to.equal(undefined);
 	});
 
+	it('should support manually set crawl delay', function () {
+		var robots = robotsParser('http://www.example.com/robots.txt', 'User-agent: a');
+
+		robots.setCrawlDelay(['a'], '2');
+		expect(robots.getCrawlDelay('a')).to.equal(2);
+
+		robots.setCrawlDelay(['a'], 'invalid');
+		expect(robots.getCrawlDelay('a')).to.equal(2);
+	});
+
 	it('should parse the sitemap directive', function () {
 		var contents = [
 			'user-agent: a',
@@ -1133,6 +1143,21 @@ describe('Robots', function () {
 		expect(robots.isAllowed('http://www.example.com/all', '   ')).to.equal(false);
 		expect(robots.isAllowed('http://www.example.com/slash', '   ')).to.equal(true);
 		expect(robots.isAllowed('http://www.example.com/all', '\t\n')).to.equal(false);
+	});
+
+	it('should support manually added rules', function () {
+		var robots = robotsParser(
+			'http://www.example.com/robots.txt',
+			'User-agent: a\nUser-agent: b'
+		);
+
+		robots.addRule(['a', 'b'], '', false);
+		expect(robots.isAllowed('http://www.example.com/', 'a')).to.equal(true);
+
+		robots.addRule(['a', 'b'], '/private', false, 10);
+		expect(robots.isAllowed('http://www.example.com/private', 'a')).to.equal(false);
+		expect(robots.isAllowed('http://www.example.com/private', 'b')).to.equal(false);
+		expect(robots.getMatchingLineNumber('http://www.example.com/private', 'a')).to.equal(10);
 	});
 
 	it('should return the line number of the matching directive', function () {
