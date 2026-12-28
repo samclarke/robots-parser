@@ -718,6 +718,7 @@ Robots.prototype.getMatchingLineNumber = function (url, ua) {
  * @param  {string}  url
  * @param  {string?}  ua
  * @return {boolean}
+ * @deprecated
  */
 Robots.prototype.isDisallowed = function (url, ua) {
 	return !this.isAllowed(url, ua);

@@ -1,5 +1,8 @@
 interface Robot {
 	isAllowed(url: string, ua?: string): boolean | undefined;
+	/**
+	 * @deprecated Use `isAllowed` instead.
+	 */
 	isDisallowed(url: string, ua?: string): boolean | undefined;
 	isExplicitlyDisallowed(url: string, ua: string): boolean | undefined;
 	getMatchingLineNumber(url: string, ua?: string): number;

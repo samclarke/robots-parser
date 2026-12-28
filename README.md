@@ -57,6 +57,8 @@ This will return `undefined` if the URL isn't valid for this robots.txt.
 
 ### isDisallowed(url, [ua])
 
+> **Deprecated since 3.1.3:** Use `!isAllowed(url, ua)` instead.
+
 **boolean or undefined**
 
 Returns true if crawling the specified URL is not allowed for the specified user-agent.
