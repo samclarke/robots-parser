@@ -28,6 +28,7 @@ jobs:
               uses: coverallsapp/github-action@v2
               with:
                   github-token: ${{ secrets.github_token }}
+                  path-to-lcov: ./lcov.info
                   flag-name: run-${{ matrix.node }}
                   parallel: true
 

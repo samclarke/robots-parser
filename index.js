@@ -1,10 +1,12 @@
 //@ts-check
-var Robots = require('./Robots');
+import Robots from './Robots.js';
 
 /**
  * @param {string} url
  * @param {string} contents
  */
-module.exports = function (url, contents) {
+function robotsParser(url, contents) {
 	return new Robots(url, contents);
-};
+}
+
+export default robotsParser;

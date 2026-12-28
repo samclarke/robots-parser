@@ -1,18 +1,20 @@
-var robotsParser = require('../index');
-var expect = require('chai').expect;
-const fs = require('fs');
-const path = require('path')
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, it } from 'node:test';
 
+import robotsParser from '../index.js';
+
+const timeLimit = 500;
 
 function testRobots(url, contents, allowed, disallowed) {
 	var robots = robotsParser(url, contents);
 
 	allowed.forEach(function (url) {
-		expect(robots.isAllowed(url), `should allow url: ${url}`).to.equal(true);
+		assert.equal(robots.isAllowed(url), true, `should allow url: ${url}`);
 	});
 
 	disallowed.forEach(function (url) {
-		expect(robots.isDisallowed(url), `should reject url: ${url}`).to.equal(true);
+		assert.equal(robots.isDisallowed(url), true, `should reject url: ${url}`);
 	});
 }
 
@@ -384,7 +386,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed("http://www.example.com/fish", "agenta")).to.equal(false);
+		assert.equal(robots.isAllowed("http://www.example.com/fish", "agenta"), false);
 	});
 
 	it('should not fallback to * when specified but empty', function () {
@@ -396,8 +398,8 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed("http://www.example.com/fish", "agent-other")).to.equal(false);
-		expect(robots.isAllowed("http://www.example.com/fish", "agent")).to.equal(true);
+		assert.equal(robots.isAllowed("http://www.example.com/fish", "agent-other"), false);
+		assert.equal(robots.isAllowed("http://www.example.com/fish", "agent"), true);
 	});
 	
 	it('should return undefined for invalid urls', function () {
@@ -419,7 +421,7 @@ describe('Robots', function () {
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
 		invalidUrls.forEach(function (url) {
-			expect(robots.isAllowed(url)).to.equal(undefined);
+			assert.equal(robots.isAllowed(url), undefined);
 		});
 	});
 
@@ -698,8 +700,8 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('/robots.txt', contents);
-		expect(robots.isAllowed('/fish/test')).to.equal(true);
-		expect(robots.isAllowed('/fish')).to.equal(false);
+		assert.equal(robots.isAllowed('/fish/test'), true);
+		assert.equal(robots.isAllowed('/fish'), false);
 	});
 
 	it('should not allow relative paths if domain specified', function () {
@@ -710,8 +712,8 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
-		expect(robots.isAllowed('/fish/test')).to.equal(undefined);
-		expect(robots.isAllowed('/fish')).to.equal(undefined);
+		assert.equal(robots.isAllowed('/fish/test'), undefined);
+		assert.equal(robots.isAllowed('/fish'), undefined);
 	});
 
 	it('should not treat invalid robots.txt URLs as relative', function () {
@@ -722,8 +724,8 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('https://ex ample.com/robots.txt', contents);
-		expect(robots.isAllowed('/fish/test')).to.equal(undefined);
-		expect(robots.isAllowed('/fish')).to.equal(undefined);
+		assert.equal(robots.isAllowed('/fish/test'), undefined);
+		assert.equal(robots.isAllowed('/fish'), undefined);
 	});
 
 	it('should return undefined for invalid URLs if the robots.txt URL is invalid', function () {
@@ -733,9 +735,9 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('https://ex ample.com/robots.txt', contents);
-		expect(robots.isAllowed('https://ex ample.com/fish')).to.equal(undefined);
-		expect(robots.isExplicitlyDisallowed('https://ex ample.com/fish', '*')).to.equal(undefined);
-		expect(robots.getMatchingLineNumber('https://ex ample.com/fish')).to.equal(-1);
+		assert.equal(robots.isAllowed('https://ex ample.com/fish'), undefined);
+		assert.equal(robots.isExplicitlyDisallowed('https://ex ample.com/fish', '*'), undefined);
+		assert.equal(robots.getMatchingLineNumber('https://ex ample.com/fish'), -1);
 	});
 
 	it('should not allow URls if domain specified and robots.txt is relative', function () {
@@ -746,8 +748,8 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('/robots.txt', contents);
-		expect(robots.isAllowed('http://www.example.com/fish/test')).to.equal(undefined);
-		expect(robots.isAllowed('http://www.example.com/fish')).to.equal(undefined);
+		assert.equal(robots.isAllowed('http://www.example.com/fish/test'), undefined);
+		assert.equal(robots.isAllowed('http://www.example.com/fish'), undefined);
 	});
 
 	it('should allow all if empty robots.txt', function () {
@@ -760,15 +762,15 @@ describe('Robots', function () {
 		var robots = robotsParser('http://www.example.com/robots.txt', '');
 
 		allowed.forEach(function (url) {
-			expect(robots.isAllowed(url)).to.equal(true);
+			assert.equal(robots.isAllowed(url), true);
 		});
 	});
 
 	it('should treat null as allowing all', function () {
 		var robots = robotsParser('http://www.example.com/robots.txt', null);
 
-		expect(robots.isAllowed("http://www.example.com/", "userAgent")).to.equal(true);
-		expect(robots.isAllowed("http://www.example.com/")).to.equal(true);
+		assert.equal(robots.isAllowed("http://www.example.com/", "userAgent"), true);
+		assert.equal(robots.isAllowed("http://www.example.com/"), true);
 	});
 
 	it('should handle invalid robots.txt urls', function () {
@@ -789,9 +791,9 @@ describe('Robots', function () {
 
 		sitemapUrls.forEach(function (url) {
 			var robots = robotsParser(url, contents);
-			expect(robots.isAllowed('http://www.example.com/index.html')).to.equal(undefined);
-			expect(robots.getPreferredHost()).to.equal('www.example.com');
-			expect(robots.getSitemaps()).to.eql(['/sitemap.xml']);
+			assert.equal(robots.isAllowed('http://www.example.com/index.html'), undefined);
+			assert.equal(robots.getPreferredHost(), 'www.example.com');
+			assert.deepEqual(robots.getSitemaps(), ['/sitemap.xml']);
 		});
 	});
 
@@ -810,11 +812,11 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getCrawlDelay('a')).to.equal(1);
-		expect(robots.getCrawlDelay('b')).to.equal(undefined);
-		expect(robots.getCrawlDelay('c')).to.equal(10);
-		expect(robots.getCrawlDelay('d')).to.equal(10);
-		expect(robots.getCrawlDelay()).to.equal(undefined);
+		assert.equal(robots.getCrawlDelay('a'), 1);
+		assert.equal(robots.getCrawlDelay('b'), undefined);
+		assert.equal(robots.getCrawlDelay('c'), 10);
+		assert.equal(robots.getCrawlDelay('d'), 10);
+		assert.equal(robots.getCrawlDelay(), undefined);
 	});
 
 	it('should ignore invalid crawl-delay directives', function () {
@@ -832,20 +834,20 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getCrawlDelay('a')).to.equal(undefined);
-		expect(robots.getCrawlDelay('b')).to.equal(undefined);
-		expect(robots.getCrawlDelay('c')).to.equal(undefined);
-		expect(robots.getCrawlDelay('d')).to.equal(undefined);
+		assert.equal(robots.getCrawlDelay('a'), undefined);
+		assert.equal(robots.getCrawlDelay('b'), undefined);
+		assert.equal(robots.getCrawlDelay('c'), undefined);
+		assert.equal(robots.getCrawlDelay('d'), undefined);
 	});
 
 	it('should support manually set crawl delay', function () {
 		var robots = robotsParser('http://www.example.com/robots.txt', 'User-agent: a');
 
 		robots.setCrawlDelay(['a'], '2');
-		expect(robots.getCrawlDelay('a')).to.equal(2);
+		assert.equal(robots.getCrawlDelay('a'), 2);
 
 		robots.setCrawlDelay(['a'], 'invalid');
-		expect(robots.getCrawlDelay('a')).to.equal(2);
+		assert.equal(robots.getCrawlDelay('a'), 2);
 	});
 
 	it('should parse the sitemap directive', function () {
@@ -863,7 +865,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getSitemaps()).to.eql([
+		assert.deepEqual(robots.getSitemaps(), [
 			'http://example.com/test.xml',
 			'/sitemap.xml',
 			'http://example.com/test/sitemap.xml'
@@ -884,7 +886,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getPreferredHost()).to.equal('example.com');
+		assert.equal(robots.getPreferredHost(), 'example.com');
 	});
 
 	it('should parse empty and invalid directives', function () {
@@ -921,7 +923,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getPreferredHost()).to.equal('example.com');
+		assert.equal(robots.getPreferredHost(), 'example.com');
 	});
 
 	it('should return null when there is no host directive', function () {
@@ -935,7 +937,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getPreferredHost()).to.equal(null);
+		assert.equal(robots.getPreferredHost(), null);
 	});
 
 	it('should fallback to * when a UA has no rules of its own', function () {
@@ -953,10 +955,10 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/a', 'should-fall-back')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/a', 'd')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/c', 'should-fall-back')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/c', 'd')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', 'should-fall-back'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', 'd'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'should-fall-back'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'd'), false);
 	});
 
 	it('should have crawl-delay fallback to * when a UA has no rules of its own', function () {
@@ -974,9 +976,9 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getCrawlDelay('should-fall-back')).to.equal(1);
-		expect(robots.getCrawlDelay('d')).to.equal(10);
-		expect(robots.getCrawlDelay('dd')).to.equal(1);
+		assert.equal(robots.getCrawlDelay('should-fall-back'), 1);
+		assert.equal(robots.getCrawlDelay('d'), 10);
+		assert.equal(robots.getCrawlDelay('dd'), 1);
 	});
 
 	it('should not fallback to * when a UA has rules', function () {
@@ -990,7 +992,7 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getCrawlDelay('b')).to.equal(undefined);
+		assert.equal(robots.getCrawlDelay('b'), undefined);
 	});
 
 	it('should handle UAs with object property names', function () {
@@ -1000,8 +1002,8 @@ describe('Robots', function () {
 		].join('\n');
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
-		expect(robots.isAllowed('http://www.example.com/fish', 'constructor')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/fish', '__proto__')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/fish', 'constructor'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/fish', '__proto__'), false);
 	});
 
 	it('should ignore version numbers in the UA string', function () {
@@ -1019,10 +1021,10 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getCrawlDelay('should-fall-back/1.0.0')).to.equal(1);
-		expect(robots.getCrawlDelay('d/12')).to.equal(10);
-		expect(robots.getCrawlDelay('dd / 0-32-3')).to.equal(1);
-		expect(robots.getCrawlDelay('b / 1.0')).to.equal(12);
+		assert.equal(robots.getCrawlDelay('should-fall-back/1.0.0'), 1);
+		assert.equal(robots.getCrawlDelay('d/12'), 10);
+		assert.equal(robots.getCrawlDelay('dd / 0-32-3'), 1);
+		assert.equal(robots.getCrawlDelay('b / 1.0'), 12);
 	});
 
 	it('should ignore spaces UA string', function () {
@@ -1039,17 +1041,17 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 		
-		expect(robots.isAllowed('http://www.example.com/b', 'b')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/b', 'b foo')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/b', 'b anything')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/b', 'bC')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/b', 'b-c')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/b', 'b'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/b', 'b foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/b', 'b anything'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/b', 'bC'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/b', 'b-c'), true);
 
-		expect(robots.isAllowed('http://www.example.com/c', 'c')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/c', 'c foo')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/c', 'c anything')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/c', 'cC')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/c', 'c-c')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'c'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'c foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'c anything'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'cC'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/c', 'c-c'), true);
 	});
 
 
@@ -1064,12 +1066,12 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/a', '360Spider')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/a', '360spider/1.0 (test)')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', '360Spider'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', '360spider/1.0 (test)'), false);
 
-		expect(robots.isAllowed('http://www.example.com/a', '80legs')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/all', '80legs')).to.equal(false);
-		expect(robots.isExplicitlyDisallowed('http://www.example.com/a', '80legs')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/a', '80legs'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', '80legs'), false);
+		assert.equal(robots.isExplicitlyDisallowed('http://www.example.com/a', '80legs'), false);
 	});
 
 	it('should not treat a UA that only starts with * as the * group', function () {
@@ -1084,10 +1086,10 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/a', 'b')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/a')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/all', 'b')).to.equal(false);
-		expect(robots.getCrawlDelay('b')).to.equal(undefined);
+		assert.equal(robots.isAllowed('http://www.example.com/a', 'b'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/a'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', 'b'), false);
+		assert.equal(robots.getCrawlDelay('b'), undefined);
 	});
 
 	it('should not create an empty group for invalid user agents', function () {
@@ -1113,20 +1115,20 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/slash', '/')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/foo', '/foo')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/foo', '/')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/slash', '/foo')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '/'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/foo', '/foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/foo', '/'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '/foo'), true);
 
-		expect(robots.isAllowed('http://www.example.com/hash', '#foo')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/hash', '#foo'), true);
 
-		expect(robots.isAllowed('http://www.example.com/at', '@foo')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/digits', '123')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/at', '123')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/digits', '@foo')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/at', '@foo'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/digits', '123'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/at', '123'), true);
+		assert.equal(robots.isAllowed('http://www.example.com/digits', '@foo'), true);
 
-		expect(robots.isAllowed('http://www.example.com/all', 'SomeBot')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/slash', 'SomeBot')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', 'SomeBot'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', 'SomeBot'), true);
 	});
 
 	it('should not match whitespace-only caller UA against any group', function () {
@@ -1140,9 +1142,9 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/all', '   ')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/slash', '   ')).to.equal(true);
-		expect(robots.isAllowed('http://www.example.com/all', '\t\n')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/all', '   '), false);
+		assert.equal(robots.isAllowed('http://www.example.com/slash', '   '), true);
+		assert.equal(robots.isAllowed('http://www.example.com/all', '\t\n'), false);
 	});
 
 	it('should support manually added rules', function () {
@@ -1152,12 +1154,12 @@ describe('Robots', function () {
 		);
 
 		robots.addRule(['a', 'b'], '', false);
-		expect(robots.isAllowed('http://www.example.com/', 'a')).to.equal(true);
+		assert.equal(robots.isAllowed('http://www.example.com/', 'a'), true);
 
 		robots.addRule(['a', 'b'], '/private', false, 10);
-		expect(robots.isAllowed('http://www.example.com/private', 'a')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/private', 'b')).to.equal(false);
-		expect(robots.getMatchingLineNumber('http://www.example.com/private', 'a')).to.equal(10);
+		assert.equal(robots.isAllowed('http://www.example.com/private', 'a'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/private', 'b'), false);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/private', 'a'), 10);
 	});
 
 	it('should return the line number of the matching directive', function () {
@@ -1184,18 +1186,18 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish')).to.equal(-1);
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish/test.html')).to.equal(6);
-		expect(robots.getMatchingLineNumber('http://www.example.com/Test.html')).to.equal(-1);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish'), -1);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish/test.html'), 6);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/Test.html'), -1);
 
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish/index.php')).to.equal(4);
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish/')).to.equal(4);
-		expect(robots.getMatchingLineNumber('http://www.example.com/test.html')).to.equal(7);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish/index.php'), 4);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish/'), 4);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/test.html'), 7);
 
-		expect(robots.getMatchingLineNumber('http://www.example.com/test.html', 'a')).to.equal(10);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/test.html', 'a'), 10);
 
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish.php', 'c')).to.equal(17);
-		expect(robots.getMatchingLineNumber('http://www.example.com/fish/index.php', 'c')).to.equal(18);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish.php', 'c'), 17);
+		assert.equal(robots.getMatchingLineNumber('http://www.example.com/fish/index.php', 'c'), 18);
 	});
 
 	it('should handle large wildcards efficiently', function () {
@@ -1218,7 +1220,7 @@ describe('Robots', function () {
 
 		// Should take less than 500 ms (high to allow for variableness of
 		// machines running the test, should normally be much less)
-		expect(end - start).to.be.lessThan(500);
+		assert.ok((end - start) < timeLimit);
 	});
 
 	it('should handle a long pattern after a leading wildcard', function () {
@@ -1286,7 +1288,7 @@ describe('Robots', function () {
 
 		// Should take less than 500 ms (high to allow for variableness of
 		// machines running the test, should normally be much less)
-		expect(end - start).to.be.lessThan(500);
+		assert.ok((end - start) < timeLimit);
 	});
 
 	it('should not have N*M performance for large N or M with wildcards', function () {
@@ -1314,7 +1316,7 @@ describe('Robots', function () {
 
 		// Should take less than 500 ms (high to allow for variableness of
 		// machines running the test, should normally be much less)
-		expect(end - start).to.be.lessThan(500);
+		assert.ok((end - start) < timeLimit);
 	});
 
 	it('should not have N*M performance for a group with many UAs and rules', function () {
@@ -1332,13 +1334,13 @@ describe('Robots', function () {
 				.join('\n');
 			var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-			expect(robots.isAllowed('http://www.example.com/b', names[0])).to.equal(false);
-			expect(robots.isAllowed('http://www.example.com/b', names[n - 1])).to.equal(false);
-			expect(robots.isAllowed('http://www.example.com/b', 'other')).to.equal(true);
+			assert.equal(robots.isAllowed('http://www.example.com/b', names[0]), false);
+			assert.equal(robots.isAllowed('http://www.example.com/b', names[n - 1]), false);
+			assert.equal(robots.isAllowed('http://www.example.com/b', 'other'), true);
 		});
 		const end = performance.now();
 
-		expect(end - start).to.be.lessThan(500);
+		assert.ok((end - start) < 500);
 	});
 
 	it('should not have N*M performance for a group with many UAs and crawl-delays', function () {
@@ -1349,10 +1351,10 @@ describe('Robots', function () {
 
 		const start = performance.now();
 		const robots = robotsParser('http://www.example.com/robots.txt', contents);
-		expect(robots.getCrawlDelay('bot-a')).to.equal(2);
+		assert.equal(robots.getCrawlDelay('bot-a'), 2);
 		const end = performance.now();
 
-		expect(end - start).to.be.lessThan(500);
+		assert.ok((end - start) < 500);
 	});
 
 	it('should find matches in long paths that the bad character shift could skip', function () {
@@ -1456,7 +1458,7 @@ describe('Robots', function () {
 		var userAgent = 'SomeBot';
 		var robots = robotsParser(url, contents);
 
-		expect(robots.isExplicitlyDisallowed(url, userAgent)).to.equal(false)
+		assert.equal(robots.isExplicitlyDisallowed(url, userAgent), false)
 	});
 
 	it('should be disallowed when user agent equal robots rule in explicit mode', function () {
@@ -1469,7 +1471,7 @@ describe('Robots', function () {
 		var userAgent = 'SomeBot';
 		var robots = robotsParser(url, contents);
 		
-		expect(robots.isExplicitlyDisallowed(url, userAgent)).to.equal(true)
+		assert.equal(robots.isExplicitlyDisallowed(url, userAgent), true)
 	});
 
 	it('should return undefined when given an invalid URL in explicit mode', function () {
@@ -1482,7 +1484,7 @@ describe('Robots', function () {
 		var userAgent = 'SomeBot';
 		var robots = robotsParser('http://example.com', contents);
 		
-		expect(robots.isExplicitlyDisallowed(url, userAgent)).to.equal(undefined)
+		assert.equal(robots.isExplicitlyDisallowed(url, userAgent), undefined)
 	});
 
 	it('should return false when no matching rule specified calling isDisallowed()', function () {
@@ -1495,7 +1497,7 @@ describe('Robots', function () {
 		var userAgent = 'SomeBot';
 		var robots = robotsParser('https://example.com', contents);
 		
-		expect(robots.isDisallowed(url, userAgent)).to.equal(false)
+		assert.equal(robots.isDisallowed(url, userAgent), false)
 	});
 
 	it('should ignore content beyond the 2 MiB parsing limit', function () {
@@ -1550,8 +1552,8 @@ describe('Robots', function () {
 
 			var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-			expect(robots.isAllowed('http://www.example.com/test.html', 'a'), record).to.equal(true);
-			expect(robots.isAllowed('http://www.example.com/test.html', 'b'), record).to.equal(false);
+			assert.equal(robots.isAllowed('http://www.example.com/test.html', 'a'), true, record);
+			assert.equal(robots.isAllowed('http://www.example.com/test.html', 'b'), false, record);
 		});
 	});
 
@@ -1565,12 +1567,12 @@ describe('Robots', function () {
 
 		var robots = robotsParser('http://www.example.com/robots.txt', contents);
 
-		expect(robots.isAllowed('http://www.example.com/test.html', 'a')).to.equal(false);
-		expect(robots.isAllowed('http://www.example.com/test.html', 'b')).to.equal(false);
+		assert.equal(robots.isAllowed('http://www.example.com/test.html', 'a'), false);
+		assert.equal(robots.isAllowed('http://www.example.com/test.html', 'b'), false);
 	});
 
 	it('should pass rfc9309-test-vectors.json tests', function () {
-		const file = path.resolve(__dirname,'./rfc9309-test-vectors.json')
+		const file = new URL('./rfc9309-test-vectors.json', import.meta.url)
 		const testVectors = JSON.parse(fs.readFileSync(file, 'utf8'));
 
 		testVectors.vectors.forEach(vector => {
@@ -1578,7 +1580,7 @@ describe('Robots', function () {
 			const result = robots.isAllowed('http://www.example.com' + vector.path, vector.user_agent);
 			const expected = vector.expected === "allowed";
 
-			expect(result, `should pass test id "${vector.id}"`).to.equal(expected);
+			assert.equal(result, expected, `should pass test id "${vector.id}"`);
 		});
 	});
 });
