@@ -1519,6 +1519,33 @@ describe('Robots', function () {
         testRobots('http://www.example.com/robots.txt', contents, allowed, disallowed);
 	});
 
+	it('should ignore a line that is cut off by the 2 MiB parsing limit', function () {
+		var limit = 2097152;
+		var start = 'User-agent: *\nDisallow: /within-limit\n#';
+
+		['\n', '\r', '\r\n'].forEach(function (newline) {
+			// The limit is right after the / of the last rule
+			var end = newline + 'Disallow: /';
+			var padding = 'a'.repeat(limit - start.length - end.length);
+			var contents = start + padding + end;
+
+			testRobots(
+				'http://www.example.com/robots.txt',
+				contents + 'private',
+				['http://www.example.com/public'],
+				['http://www.example.com/within-limit']
+			);
+
+			// The last line isn't cut off if it ends at the limit
+			testRobots(
+				'http://www.example.com/robots.txt',
+				contents + newline + 'Allow: /public',
+				[],
+				['http://www.example.com/public']
+			);
+		});
+	});
+
 	it('should implicitly allow robots.txt URLs', function () {
 		var contents = [
 			'User-agent: *',
