@@ -347,13 +347,36 @@ function matches(pattern, path) {
 	return true;
 }
 
+/**
+ * Limits the contents to ~2 mb (could be larger due to unicode but this deals
+ * with chars makes no difference for this case) which is 4x larger than
+ * Google's limit of 500 kb and the minimum required by the spec.
+ *
+ * A line that goes over the limit is removed instead of being cut short, as
+ * that could turn a rule like "Disallow: /private" into "Disallow: /".
+ *
+ * @param {string} contents
+ * @return {string}
+ * @private
+ */
+function limitContents(contents) {
+	const maxLength = 2097152;
+
+	if (contents.length <= maxLength) {
+		return contents;
+	}
+
+	let end = maxLength;
+	while (end > 0 && contents[end] !== '\n' && contents[end] !== '\r') {
+		end--;
+	}
+
+	return contents.substring(0, end);
+}
+
 function parseRobots(contents, robots) {
 	var newlineRegex = /\r\n|\r|\n/;
-	var lines = contents
-		// Limit to ~2 mb (could be larger due to unicode but this deals with
-		// chars makes no difference for this case) which is 4x larger than
-		// Google's limit of 500 kb and the minimum required by the spec
-		.substring(0, 2097152)
+	var lines = limitContents(contents)
 		.split(newlineRegex)
 		.map(removeComments)
 		.map(splitLine)
